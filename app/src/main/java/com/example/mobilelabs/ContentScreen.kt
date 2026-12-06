@@ -50,7 +50,8 @@ import retrofit2.HttpException
 
 @Composable
 fun ContentScreen(
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
+    characterDataSource: CharacterDataSource = CharacterRepository
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -58,7 +59,7 @@ fun ContentScreen(
     val greenColor = Color(0xFF97CE4C)
 
     // Room updates the list through Flow whenever the table changes.
-    val characters by CharacterRepository.observeCharacters(context)
+    val characters by characterDataSource.observeCharacters(context)
         .collectAsState(initial = emptyList())
 
     var isLoading by remember { mutableStateOf(false) }
@@ -73,9 +74,9 @@ fun ContentScreen(
         errorMessage = null
         try {
             val pages = if (append) {
-                CharacterRepository.loadMoreFromApi(context, page)
+                characterDataSource.loadMoreFromApi(context, page)
             } else {
-                CharacterRepository.refreshFromApi(context, page)
+                characterDataSource.refreshFromApi(context, page)
             }
             currentPage = page
             totalPages = pages.coerceAtLeast(1)
@@ -86,7 +87,7 @@ fun ContentScreen(
                 is HttpException -> "Server error: HTTP ${exception.code()}."
                 else -> "Could not load characters: ${exception.localizedMessage ?: "unknown error"}"
             }
-            if (CharacterRepository.hasData(context)) {
+            if (characterDataSource.hasData(context)) {
                 offlineMode = true
             }
         } finally {
@@ -96,7 +97,7 @@ fun ContentScreen(
 
     // Load from the network when the table is empty; otherwise Room provides cached records.
     LaunchedEffect(Unit) {
-        if (!CharacterRepository.hasData(context)) {
+        if (!characterDataSource.hasData(context)) {
             fetch(1, append = false)
         } else {
             offlineMode = true

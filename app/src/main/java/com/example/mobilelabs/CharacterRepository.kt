@@ -16,24 +16,33 @@ data class Character(
     val image: String = ""
 )
 
-object CharacterRepository {
+interface CharacterDataSource {
+    fun observeCharacters(context: Context): Flow<List<Character>>
+    suspend fun hasData(context: Context): Boolean
+    suspend fun snapshot(context: Context): List<Character>
+    suspend fun refreshFromApi(context: Context, page: Int): Int
+    suspend fun loadMoreFromApi(context: Context, page: Int): Int
+    suspend fun clear(context: Context)
+}
+
+object CharacterRepository : CharacterDataSource {
 
     private fun dao(context: Context) = AppDatabase.get(context).characterDao()
 
     /** Observe the character list from Room. */
-    fun observeCharacters(context: Context): Flow<List<Character>> =
+    override fun observeCharacters(context: Context): Flow<List<Character>> =
         dao(context).observeAll().map { entities ->
             entities.map { it.toModel() }
         }
 
-    suspend fun hasData(context: Context): Boolean = dao(context).count() > 0
+    override suspend fun hasData(context: Context): Boolean = dao(context).count() > 0
 
     /** Read a snapshot of the table for file export. */
-    suspend fun snapshot(context: Context): List<Character> =
+    override suspend fun snapshot(context: Context): List<Character> =
         dao(context).getAll().map { it.toModel() }
 
     /** Fetch a page from the API and atomically replace the local list. */
-    suspend fun refreshFromApi(context: Context, page: Int): Int {
+    override suspend fun refreshFromApi(context: Context, page: Int): Int {
         val response = RickAndMortyApi.service.getCharacters(page)
         val entities = response.results.orEmpty().map { it.toEntity() }
         require(entities.isNotEmpty()) { "The API returned no characters for this page." }
@@ -47,14 +56,14 @@ object CharacterRepository {
     }
 
     /** Fetch a page from the API and append its records to the table. */
-    suspend fun loadMoreFromApi(context: Context, page: Int): Int {
+    override suspend fun loadMoreFromApi(context: Context, page: Int): Int {
         val response = RickAndMortyApi.service.getCharacters(page)
         val entities = response.results.orEmpty().map { it.toEntity() }
         dao(context).upsertAll(entities)
         return response.info?.pages ?: 1
     }
 
-    suspend fun clear(context: Context) = dao(context).clear()
+    override suspend fun clear(context: Context) = dao(context).clear()
 
     private fun ApiCharacter.toEntity() = CharacterEntity(
         id = id,

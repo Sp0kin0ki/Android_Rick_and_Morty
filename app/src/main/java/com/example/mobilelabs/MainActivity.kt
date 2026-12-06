@@ -7,20 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
 import com.example.mobilelabs.ui.theme.MobileLabsTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-
-private object AppRoute {
-    const val START = "start"
-    const val REGISTRATION = "registration"
-    const val CONTENT = "content"
-    const val SETTINGS = "settings"
-}
 
 class MainActivity : ComponentActivity() {
 
@@ -30,57 +19,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MobileLabsTheme {
-                val navController = rememberNavController()
-
-                NavHost(
-                    navController = navController,
-                    startDestination = AppRoute.START
-                ) {
-                    composable(AppRoute.START) {
-                        ScreenLifecycleLogger("StartFragment")
-                        StartScreen(
-                            onRegistrationClick = {
-                                navController.navigate(AppRoute.REGISTRATION)
-                            },
-                            onLoginClick = {
-                                navController.navigate(AppRoute.CONTENT) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        inclusive = false
-                                    }
-                                    launchSingleTop = true
-                                }
-                            }
-                        )
-                    }
-
-                    composable(AppRoute.REGISTRATION) {
-                        ScreenLifecycleLogger("RegistrationFragment")
-                        RegistrationScreen(
-                            onRegistrationComplete = {
-                                // Return to the start screen after registration.
-                                navController.popBackStack()
-                            }
-                        )
-                    }
-
-                    composable(AppRoute.CONTENT) {
-                        ScreenLifecycleLogger("ContentFragment")
-                        ContentScreen(
-                            onSettingsClick = {
-                                navController.navigate(AppRoute.SETTINGS)
-                            }
-                        )
-                    }
-
-                    composable(AppRoute.SETTINGS) {
-                        ScreenLifecycleLogger("SettingsFragment")
-                        SettingsScreen(
-                            onBack = {
-                                navController.popBackStack()
-                            }
-                        )
-                    }
-                }
+                AppNavigation()
             }
         }
     }
@@ -117,7 +56,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ScreenLifecycleLogger(screenName: String) {
+internal fun ScreenLifecycleLogger(screenName: String) {
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner, screenName) {

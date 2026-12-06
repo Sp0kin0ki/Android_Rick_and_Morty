@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
 import androidx.core.content.edit
 
 @Composable
@@ -96,7 +97,7 @@ fun RegistrationScreen(
                     username = it
                     errorMessage = ""
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("registration_username"),
                 label = {
                     Text("Username")
                 },
@@ -120,7 +121,7 @@ fun RegistrationScreen(
                     password = it
                     errorMessage = ""
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("registration_password"),
                 label = {
                     Text("Password")
                 },
@@ -145,7 +146,7 @@ fun RegistrationScreen(
                     confirmPassword = it
                     errorMessage = ""
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("registration_confirmation"),
                 label = {
                     Text("Confirm password")
                 },
@@ -179,23 +180,23 @@ fun RegistrationScreen(
             Button(
                 onClick = {
 
-                    when {
-                        username.length < 3 -> {
+                    when (RegistrationValidator.validate(username, password, confirmPassword)) {
+                        RegistrationError.USERNAME_TOO_SHORT -> {
                             errorMessage =
                                 "Username must contain at least 3 characters"
                         }
 
-                        password.length < 6 -> {
+                        RegistrationError.PASSWORD_TOO_SHORT -> {
                             errorMessage =
                                 "Password must contain at least 6 characters"
                         }
 
-                        password != confirmPassword -> {
+                        RegistrationError.PASSWORDS_DO_NOT_MATCH -> {
                             errorMessage =
                                 "Passwords do not match"
                         }
 
-                        else -> {
+                        null -> {
                             context.getSharedPreferences("rick_morty_preferences", Context.MODE_PRIVATE)
                                 .edit {
                                     putString("username", username.trim())
@@ -208,7 +209,8 @@ fun RegistrationScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp),
+                    .height(54.dp)
+                    .testTag("registration_submit"),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = greenColor,
