@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
                         ScreenLifecycleLogger("RegistrationFragment")
                         RegistrationScreen(
                             onRegistrationComplete = {
-                                // Экран регистрации возвращает пользователя на стартовый экран.
+                                // Return to the start screen after registration.
                                 navController.popBackStack()
                             }
                         )

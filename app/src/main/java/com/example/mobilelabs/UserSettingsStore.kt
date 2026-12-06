@@ -14,7 +14,7 @@ private val Context.settingsDataStore by preferencesDataStore(name = "user_setti
 data class UserSettings(
     val darkTheme: Boolean = true,
     val fontScale: Int = 100,
-    val language: String = "Русский"
+    val language: String = "Russian"
 )
 
 object UserSettingsStore {
@@ -27,7 +27,7 @@ object UserSettingsStore {
             UserSettings(
                 darkTheme = prefs[DARK_THEME] ?: true,
                 fontScale = prefs[FONT_SCALE] ?: 100,
-                language = prefs[LANGUAGE] ?: "Русский"
+                language = prefs[LANGUAGE] ?: "Russian"
             )
         }
 

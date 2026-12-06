@@ -50,7 +50,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(20.dp))
         Text("Profile", color = white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text("Username: ${username.ifBlank { "не задан" }}", color = muted)
+        Text("Username: ${username.ifBlank { "not set" }}", color = muted)
         Button(
             onClick = { usernameInput = username; showUsernameDialog = true },
             modifier = Modifier.fillMaxWidth(),
@@ -62,7 +62,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         HorizontalDivider(Modifier.padding(vertical = 16.dp), color = Color.DarkGray)
         Text("SharedPreferences", color = white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text("Username и уведомления сохраняются в SharedPreferences.", color = muted, fontSize = 13.sp)
+        Text("Username and notifications are stored in SharedPreferences.", color = muted, fontSize = 13.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Notifications", color = white)
@@ -76,14 +76,14 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         HorizontalDivider(Modifier.padding(vertical = 16.dp), color = Color.DarkGray)
         Text("DataStore", color = white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text("Тема, размер шрифта и язык сохраняются асинхронно через Preferences DataStore.", color = muted, fontSize = 13.sp)
+        Text("Theme, font size, and language are saved through Preferences DataStore.", color = muted, fontSize = 13.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Dark theme", color = white)
             Switch(checked = settings.darkTheme, onCheckedChange = { value ->
                 scope.launch { UserSettingsStore.setDarkTheme(context, value) }
             })
         }
-        Text("Размер шрифта: ${settings.fontScale}%", color = white)
+        Text("Font size: ${settings.fontScale}%", color = white)
         Slider(
             value = settings.fontScale.toFloat(),
             onValueChange = { value -> scope.launch { UserSettingsStore.setFontScale(context, value.toInt()) } },
@@ -91,23 +91,23 @@ fun SettingsScreen(onBack: () -> Unit) {
             steps = 5
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Язык", color = white)
+            Text("Language", color = white)
             Row {
-                TextButton(onClick = { scope.launch { UserSettingsStore.setLanguage(context, "Русский") } }) {
-                    Text(if (settings.language == "Русский") "✓ Русский" else "Русский", color = green)
+                TextButton(onClick = { scope.launch { UserSettingsStore.setLanguage(context, "Russian") } }) {
+                    Text(if (settings.language == "Russian") "✓ Russian" else "Russian", color = green)
                 }
                 TextButton(onClick = { scope.launch { UserSettingsStore.setLanguage(context, "English") } }) {
                     Text(if (settings.language == "English") "✓ English" else "English", color = green)
                 }
             }
         }
-        Text("Сейчас выбран: ${settings.language}", color = muted, fontSize = 12.sp)
+        Text("Currently selected: ${settings.language}", color = muted, fontSize = 12.sp)
 
         HorizontalDivider(Modifier.padding(vertical = 16.dp), color = Color.DarkGray)
         Text("External Storage backup", color = white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text(
-            if (backupInfo.exists) "Файл: ${backupInfo.name}\nПуть: ${backupInfo.location}\nРазмер: ${ExternalBackupManager.formatSize(backupInfo.sizeBytes)}\nИзменён: ${ExternalBackupManager.formatDate(backupInfo.modifiedAt)}"
-            else "Файл в Documents пока отсутствует.",
+            if (backupInfo.exists) "File: ${backupInfo.name}\nPath: ${backupInfo.location}\nSize: ${ExternalBackupManager.formatSize(backupInfo.sizeBytes)}\nModified: ${ExternalBackupManager.formatDate(backupInfo.modifiedAt)}"
+            else "No backup file in Documents yet.",
             color = if (backupInfo.exists) green else muted,
             fontSize = 13.sp
         )
@@ -118,9 +118,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                     ExternalBackupManager.create(context).onSuccess {
                         backupInfo = ExternalBackupManager.info(context)
                         privateBackupExists = ExternalBackupManager.hasPrivateBackup(context)
-                        Toast.makeText(context, "Резервная копия сохранена в Documents/RickAndMorty", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, "Backup saved to Documents/RickAndMorty", Toast.LENGTH_LONG).show()
                     }.onFailure {
-                        Toast.makeText(context, it.message ?: "Не удалось создать резервную копию", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, it.message ?: "Could not create backup", Toast.LENGTH_LONG).show()
                     }
                 }
             },
@@ -134,16 +134,16 @@ fun SettingsScreen(onBack: () -> Unit) {
                 ExternalBackupManager.deletePublicAndKeepPrivateCopy(context).onSuccess { deleted ->
                     backupInfo = ExternalBackupManager.info(context)
                     privateBackupExists = ExternalBackupManager.hasPrivateBackup(context)
-                    Toast.makeText(context, if (deleted) "Файл перемещён во внутреннее хранилище" else "Файл не найден", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, if (deleted) "File moved to internal storage" else "File not found", Toast.LENGTH_LONG).show()
                 }.onFailure {
-                    Toast.makeText(context, it.message ?: "Ошибка удаления", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, it.message ?: "Delete failed", Toast.LENGTH_LONG).show()
                 }
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("DELETE FILE (KEEP PRIVATE COPY)", color = Color(0xFFFF8A80)) }
 
         Text(
-            if (privateBackupExists) "Внутренняя резервная копия доступна." else "Внутренней резервной копии пока нет.",
+            if (privateBackupExists) "Private backup is available." else "No private backup yet.",
             color = if (privateBackupExists) green else muted,
             fontSize = 13.sp
         )
@@ -152,9 +152,9 @@ fun SettingsScreen(onBack: () -> Unit) {
             onClick = {
                 ExternalBackupManager.restore(context).onSuccess { restored ->
                     backupInfo = ExternalBackupManager.info(context)
-                    Toast.makeText(context, if (restored) "Файл восстановлен в Documents/RickAndMorty" else "Резервная копия не найдена", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, if (restored) "File restored to Documents/RickAndMorty" else "Backup not found", Toast.LENGTH_LONG).show()
                 }.onFailure {
-                    Toast.makeText(context, it.message ?: "Ошибка восстановления", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, it.message ?: "Restore failed", Toast.LENGTH_LONG).show()
                 }
             },
             modifier = Modifier.fillMaxWidth()

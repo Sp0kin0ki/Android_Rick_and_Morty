@@ -58,7 +58,7 @@ object ExternalBackupManager {
         val lines = CharacterRepository.snapshot(context).joinToString("\n") {
             "Name: ${it.name}\nSpecies: ${it.species}\nStatus: ${it.status}\nLocation: ${it.location}\n"
         }
-        require(lines.isNotBlank()) { "Сначала загрузите персонажей на экране данных." }
+        require(lines.isNotBlank()) { "Load characters before creating a backup." }
         val bytes = lines.toByteArray(Charsets.UTF_8)
         val resolver = context.contentResolver
         val existing = findPublicFile(context)
@@ -70,9 +70,9 @@ object ExternalBackupManager {
                 put(MediaStore.MediaColumns.RELATIVE_PATH, RELATIVE_DIR)
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
-        ) ?: error("Не удалось создать файл в Documents.")
+        ) ?: error("Could not create the file in Documents.")
         resolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
-            ?: error("Не удалось записать файл.")
+            ?: error("Could not write the file.")
         resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         File(context.filesDir, PRIVATE_BACKUP).delete()
         info(context).copy(exists = true)
@@ -80,9 +80,9 @@ object ExternalBackupManager {
 
     fun deletePublicAndKeepPrivateCopy(context: Context): Result<Boolean> = runCatching {
         val uri = findPublicFile(context) ?: return@runCatching false
-        // Скрытая резервная копия хранится во внутреннем хранилище приложения до удаления.
+        // Save the private backup before deleting the public file.
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: error("Не удалось прочитать файл перед удалением.")
+            ?: error("Could not read the file before deletion.")
         val privateFile = File(context.filesDir, PRIVATE_BACKUP)
         privateFile.writeBytes(bytes)
         val deleted = context.contentResolver.delete(uri, null, null) > 0
@@ -104,12 +104,12 @@ object ExternalBackupManager {
                 put(MediaStore.MediaColumns.RELATIVE_PATH, RELATIVE_DIR)
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
-        ) ?: error("Не удалось восстановить файл.")
+        ) ?: error("Could not restore the file.")
         resolver.openOutputStream(uri, "wt")?.use { it.write(privateFile.readBytes()) }
-            ?: error("Не удалось записать восстановленный файл.")
+            ?: error("Could not write the restored file.")
         resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         if (!privateFile.delete() && privateFile.exists()) {
-            error("Файл восстановлен, но внутреннюю резервную копию удалить не удалось.")
+            error("The file was restored, but the private backup could not be deleted.")
         }
         true
     }
@@ -118,11 +118,11 @@ object ExternalBackupManager {
         File(context.filesDir, PRIVATE_BACKUP).exists()
 
     fun formatSize(bytes: Long): String = when {
-        bytes < 1024 -> "$bytes Б"
-        bytes < 1024 * 1024 -> String.format(Locale.getDefault(), "%.1f КБ", bytes / 1024.0)
-        else -> String.format(Locale.getDefault(), "%.1f МБ", bytes / (1024.0 * 1024.0))
+        bytes < 1024 -> "$bytes B"
+        bytes < 1024 * 1024 -> String.format(Locale.getDefault(), "%.1f KB", bytes / 1024.0)
+        else -> String.format(Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
     }
 
     fun formatDate(time: Long): String =
-        if (time <= 0) "неизвестно" else SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(time))
+        if (time <= 0) "unknown" else SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(time))
 }

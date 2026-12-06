@@ -3,6 +3,7 @@ package com.example.mobilelabs
 import android.content.Context
 import com.example.mobilelabs.data.AppDatabase
 import com.example.mobilelabs.data.CharacterEntity
+import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -19,7 +20,7 @@ object CharacterRepository {
 
     private fun dao(context: Context) = AppDatabase.get(context).characterDao()
 
-    /** Реактивный поток персонажей — при изменении БД список обновляется сам. */
+    /** Observe the character list from Room. */
     fun observeCharacters(context: Context): Flow<List<Character>> =
         dao(context).observeAll().map { entities ->
             entities.map { it.toModel() }
@@ -27,21 +28,25 @@ object CharacterRepository {
 
     suspend fun hasData(context: Context): Boolean = dao(context).count() > 0
 
-    /** Одноразовый снимок таблицы (для экспорта в файл). */
+    /** Read a snapshot of the table for file export. */
     suspend fun snapshot(context: Context): List<Character> =
         dao(context).getAll().map { it.toModel() }
 
-    /** «Обновить»: перезаписывает таблицу данными выбранной страницы API. */
+    /** Fetch a page from the API and atomically replace the local list. */
     suspend fun refreshFromApi(context: Context, page: Int): Int {
         val response = RickAndMortyApi.service.getCharacters(page)
         val entities = response.results.orEmpty().map { it.toEntity() }
-        val dao = dao(context)
-        dao.clear()
-        dao.upsertAll(entities)
+        require(entities.isNotEmpty()) { "The API returned no characters for this page." }
+        val database = AppDatabase.get(context)
+        database.withTransaction {
+            val characterDao = database.characterDao()
+            characterDao.clear()
+            characterDao.upsertAll(entities)
+        }
         return response.info?.pages ?: 1
     }
 
-    /** «Загрузить ещё»: дописывает следующую страницу API в таблицу. */
+    /** Fetch a page from the API and append its records to the table. */
     suspend fun loadMoreFromApi(context: Context, page: Int): Int {
         val response = RickAndMortyApi.service.getCharacters(page)
         val entities = response.results.orEmpty().map { it.toEntity() }

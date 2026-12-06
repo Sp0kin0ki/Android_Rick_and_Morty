@@ -57,7 +57,7 @@ fun ContentScreen(
     val backgroundColor = Color(0xFF101118)
     val greenColor = Color(0xFF97CE4C)
 
-    // Реактивный список: Room сам эмитит обновления при изменении таблицы.
+    // Room updates the list through Flow whenever the table changes.
     val characters by CharacterRepository.observeCharacters(context)
         .collectAsState(initial = emptyList())
 
@@ -82,9 +82,9 @@ fun ContentScreen(
             offlineMode = false
         } catch (exception: Exception) {
             errorMessage = when (exception) {
-                is IOException -> "Нет подключения к интернету. Показаны данные из локальной базы."
-                is HttpException -> "Ошибка сервера: HTTP ${exception.code()}."
-                else -> "Не удалось загрузить персонажей: ${exception.localizedMessage ?: "неизвестная ошибка"}"
+                is IOException -> "No internet connection. Showing locally saved data."
+                is HttpException -> "Server error: HTTP ${exception.code()}."
+                else -> "Could not load characters: ${exception.localizedMessage ?: "unknown error"}"
             }
             if (CharacterRepository.hasData(context)) {
                 offlineMode = true
@@ -94,7 +94,7 @@ fun ContentScreen(
         }
     }
 
-    // «Холодный старт»: если таблица пуста — грузим из сети, иначе показываем данные Room.
+    // Load from the network when the table is empty; otherwise Room provides cached records.
     LaunchedEffect(Unit) {
         if (!CharacterRepository.hasData(context)) {
             fetch(1, append = false)
@@ -125,7 +125,7 @@ fun ContentScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Characters · REST API + Room",
+                    text = "Characters - REST API + Room",
                     color = Color.LightGray,
                     fontSize = 14.sp
                 )
@@ -134,7 +134,7 @@ fun ContentScreen(
                 Icon(
                     imageVector = Icons.Default.Settings,
                     contentDescription = "Settings",
-                    tint = greenColor
+
                 )
             }
         }
@@ -149,16 +149,16 @@ fun ContentScreen(
                 enabled = !isLoading,
                 colors = ButtonDefaults.buttonColors(containerColor = greenColor)
             ) {
-                Text("Обновить", color = Color(0xFF101118))
+                Text("Refresh", color = Color(0xFF101118))
             }
             Text(
-                text = if (currentPage > 0) "Страница $currentPage из $totalPages" else "Данные из Room",
+                text = if (currentPage > 0) "Page $currentPage of $totalPages" else "Data from Room",
                 color = Color.LightGray,
                 modifier = Modifier.weight(1f)
             )
         }
 
-        // «Загрузить ещё»: пользователь может указать другой порядковый номер страницы.
+        // Enter a page number to load a different page from the API.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -171,7 +171,7 @@ fun ContentScreen(
                 onValueChange = { input -> pageInput = input.filter { it.isDigit() }.take(3) },
                 modifier = Modifier.width(110.dp),
                 singleLine = true,
-                label = { Text("Стр.") },
+                label = { Text("Page") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = greenColor,
@@ -193,13 +193,13 @@ fun ContentScreen(
                 enabled = !isLoading,
                 colors = ButtonDefaults.buttonColors(containerColor = greenColor)
             ) {
-                Text("Загрузить ещё", color = Color(0xFF101118))
+                Text("Load more", color = Color(0xFF101118))
             }
         }
 
         if (offlineMode) {
             Text(
-                text = "Офлайн-режим: данные взяты из локальной базы Room",
+                text = "Offline mode: showing data saved in Room",
                 color = greenColor,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
             )
@@ -221,14 +221,14 @@ fun ContentScreen(
             ) {
                 CircularProgressIndicator(color = greenColor)
                 Text(
-                    "Загружаем персонажей…",
+                    "Loading characters...",
                     color = Color.LightGray,
                     modifier = Modifier.padding(top = 12.dp)
                 )
             }
         } else if (characters.isEmpty() && !isLoading) {
             Text(
-                text = "База данных пуста. Проверьте интернет и нажмите «Обновить».",
+                text = "The database is empty. Check your internet connection and press Refresh.",
                 color = Color.LightGray,
                 modifier = Modifier.padding(20.dp)
             )
