@@ -31,7 +31,8 @@ import androidx.core.content.edit
 
 @Composable
 fun RegistrationScreen(
-    onRegistrationComplete: () -> Unit
+    onRegistrationComplete: (username: String, password: String) -> Unit,
+    onBackToLogin: () -> Unit
 ) {
 
     val context = LocalContext.current
@@ -202,7 +203,7 @@ fun RegistrationScreen(
                                         .putString("password", password)
                                 }
                             Toast.makeText(context, "Registration successful!", Toast.LENGTH_SHORT).show()
-                            onRegistrationComplete()
+                            onRegistrationComplete(username.trim(), password)
                         }
                     }
                 },
@@ -227,7 +228,7 @@ fun RegistrationScreen(
 
             TextButton(
                 onClick = {
-                    onRegistrationComplete()
+                    onBackToLogin()
                 }
             ) {
                 Text(

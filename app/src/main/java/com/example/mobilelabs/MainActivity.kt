@@ -10,10 +10,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.mobilelabs.ui.theme.MobileLabsTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 
 private object AppRoute {
     const val START = "start"
@@ -40,7 +44,24 @@ class MainActivity : ComponentActivity() {
                 ) {
                     composable(AppRoute.START) {
                         ScreenLifecycleLogger("StartFragment")
+                        val navBackStackEntry by navController.currentBackStackEntryAsState()
+                        val startEntry = remember(navBackStackEntry) {
+                            navController.getBackStackEntry(AppRoute.START)
+                        }
+                        val registeredUsername by startEntry.savedStateHandle
+                            .getStateFlow<String?>("registration_username", null)
+                            .collectAsState()
+                        val registeredPassword by startEntry.savedStateHandle
+                            .getStateFlow<String?>("registration_password", null)
+                            .collectAsState()
+
                         StartScreen(
+                            registrationUsername = registeredUsername,
+                            registrationPassword = registeredPassword,
+                            onRegistrationResultConsumed = {
+                                startEntry.savedStateHandle.remove<String>("registration_username")
+                                startEntry.savedStateHandle.remove<String>("registration_password")
+                            },
                             onRegistrationClick = {
                                 navController.navigate(AppRoute.REGISTRATION)
                             },
@@ -58,7 +79,14 @@ class MainActivity : ComponentActivity() {
                     composable(AppRoute.REGISTRATION) {
                         ScreenLifecycleLogger("RegistrationFragment")
                         RegistrationScreen(
-                            onRegistrationComplete = {
+                            onRegistrationComplete = { username, password ->
+                                navController.previousBackStackEntry?.savedStateHandle?.apply {
+                                    set("registration_username", username)
+                                    set("registration_password", password)
+                                }
+                                navController.popBackStack()
+                            },
+                            onBackToLogin = {
                                 // Экран регистрации возвращает пользователя на стартовый экран.
                                 navController.popBackStack()
                             }

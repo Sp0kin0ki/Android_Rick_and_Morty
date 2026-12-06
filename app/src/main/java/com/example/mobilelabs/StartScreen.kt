@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun StartScreen(
+    registrationUsername: String?,
+    registrationPassword: String?,
+    onRegistrationResultConsumed: () -> Unit,
     onRegistrationClick: () -> Unit,
     onLoginClick: () -> Unit
 ) {
@@ -48,6 +51,15 @@ fun StartScreen(
     var password by remember {
         mutableStateOf("")
     }
+
+    LaunchedEffect(registrationUsername, registrationPassword) {
+        if (registrationUsername != null || registrationPassword != null) {
+            login = registrationUsername.orEmpty()
+            password = registrationPassword.orEmpty()
+            onRegistrationResultConsumed()
+        }
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner, preferences) {
